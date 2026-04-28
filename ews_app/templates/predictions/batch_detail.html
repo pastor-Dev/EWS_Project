@@ -1,0 +1,228 @@
+{% extends 'dashboard_base.html' %}
+
+{% block page_title %}Prediction Results{% endblock %}
+{% block page_subtitle %}{{ batch.label|default:"Batch" }} #{{ batch.pk }} · {{ batch.created_at|date:"M j, Y · g:i A" }}{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'predictions:upload' %}" class="inline-flex items-center gap-2 bg-gradient-to-r from-brand-700 to-brand-900 hover:from-brand-800 hover:to-brand-950 text-white font-semibold py-2.5 px-5 rounded-xl transition-all shadow-lg active:scale-[0.98]">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+    New Prediction
+</a>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="max-w-7xl mx-auto space-y-6 animate-fade-in" x-data="resultsPage()">
+
+    {# Summary stat cards #}
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+            <div class="text-xs text-slate-500 uppercase tracking-wider mb-2">Total Analyzed</div>
+            <div class="text-3xl font-bold text-slate-900">{{ batch.total_records }}</div>
+        </div>
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-5">
+            <div class="text-xs text-emerald-700 uppercase tracking-wider mb-2">Safe</div>
+            <div class="text-3xl font-bold text-emerald-700">{{ batch.safe_count }}</div>
+            <div class="text-xs text-emerald-600 mt-1">{{ batch.safe_count }} of {{ batch.total_records }}</div>
+        </div>
+        <div class="bg-red-50 border border-red-200 rounded-xl p-5">
+            <div class="text-xs text-red-700 uppercase tracking-wider mb-2">At-Risk</div>
+            <div class="text-3xl font-bold text-red-700">{{ batch.at_risk_count }}</div>
+            <div class="text-xs text-red-600 mt-1">Requires intervention</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+            <div class="text-xs text-slate-500 uppercase tracking-wider mb-2">Risk Rate</div>
+            <div class="text-3xl font-bold text-slate-900">{{ batch.at_risk_percentage }}%</div>
+            <div class="text-xs text-slate-500 mt-1">of class</div>
+        </div>
+    </div>
+
+    {# Charts row #}
+    <div class="grid lg:grid-cols-2 gap-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-6">
+            <div class="flex items-start justify-between mb-4">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Risk Distribution</h3>
+                    <p class="text-xs text-slate-500">Safe vs at-risk students</p>
+                </div>
+            </div>
+            <div class="relative h-72">
+                <canvas id="distributionChart"></canvas>
+            </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-6">
+            <div class="flex items-start justify-between mb-4">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Feature Importance</h3>
+                    <p class="text-xs text-slate-500">What drove the predictions</p>
+                </div>
+            </div>
+            <div class="relative h-72">
+                <canvas id="importanceChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    {# Top at-risk watchlist #}
+    {% if top_at_risk %}
+    <div class="bg-gradient-to-br from-red-50 to-orange-50 border border-red-200 rounded-2xl p-6">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center">
+                <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            </div>
+            <div>
+                <h3 class="text-base font-bold text-slate-900">Highest-priority watchlist</h3>
+                <p class="text-xs text-slate-600">Top 5 students with the strongest at-risk signals</p>
+            </div>
+        </div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            {% for r in top_at_risk %}
+            <div class="bg-white border border-red-200 rounded-xl p-4">
+                <div class="text-xs text-slate-500 mb-1 truncate" title="{{ r.matric_number }}">{{ r.matric_number }}</div>
+                <div class="text-sm font-bold text-red-700 mb-2">{{ r.confidence_percentage }}% risk</div>
+                <div class="space-y-1 text-[11px] text-slate-600">
+                    <div class="flex justify-between"><span>GPA</span><span class="font-semibold">{{ r.prev_gpa }}</span></div>
+                    <div class="flex justify-between"><span>CA</span><span class="font-semibold">{{ r.current_ca }}</span></div>
+                    <div class="flex justify-between"><span>Att.</span><span class="font-semibold">{{ r.attendance }}%</span></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {# Full results table #}
+    <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+        <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+            <div>
+                <h3 class="text-base font-bold text-slate-900">All Students ({{ batch.total_records }})</h3>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <input type="text" x-model="search" placeholder="Search matric…"
+                       class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-500 transition-all">
+                <button x-on:click="filter = 'all'" :class="filter === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'" class="px-3 py-2 text-xs font-semibold rounded-lg transition-colors">All</button>
+                <button x-on:click="filter = 'AT_RISK'" :class="filter === 'AT_RISK' ? 'bg-red-600 text-white' : 'bg-red-50 text-red-700 hover:bg-red-100'" class="px-3 py-2 text-xs font-semibold rounded-lg transition-colors">At-Risk</button>
+                <button x-on:click="filter = 'SAFE'" :class="filter === 'SAFE' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'" class="px-3 py-2 text-xs font-semibold rounded-lg transition-colors">Safe</button>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-slate-50 border-b border-slate-200">
+                    <tr>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">Matric</th>
+                        <th class="text-right px-4 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">GPA</th>
+                        <th class="text-right px-4 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">CA</th>
+                        <th class="text-right px-4 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider hidden sm:table-cell">Asgmt</th>
+                        <th class="text-right px-4 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider hidden md:table-cell">Att%</th>
+                        <th class="text-right px-4 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider hidden md:table-cell">Hrs</th>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">Status</th>
+                        <th class="text-right px-4 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">Confidence</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for r in all_results %}
+                    <tr class="hover:bg-slate-50 transition-colors student-row"
+                        data-matric="{{ r.matric_number|lower }}"
+                        data-status="{{ r.risk_status }}"
+                        x-show="(filter === 'all' || filter === '{{ r.risk_status }}') && (search === '' || '{{ r.matric_number|lower }}'.includes(search.toLowerCase()))">
+                        <td class="px-4 py-3 text-sm font-mono text-slate-900">{{ r.matric_number }}</td>
+                        <td class="px-4 py-3 text-sm text-right text-slate-700">{{ r.prev_gpa }}</td>
+                        <td class="px-4 py-3 text-sm text-right text-slate-700">{{ r.current_ca }}</td>
+                        <td class="px-4 py-3 text-sm text-right text-slate-700 hidden sm:table-cell">{{ r.assignment_score }}</td>
+                        <td class="px-4 py-3 text-sm text-right text-slate-700 hidden md:table-cell">{{ r.attendance }}%</td>
+                        <td class="px-4 py-3 text-sm text-right text-slate-700 hidden md:table-cell">{{ r.study_hours_per_week }}</td>
+                        <td class="px-4 py-3">
+                            {% if r.is_at_risk %}
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-red-50 text-red-700 border border-red-200">
+                                <span class="w-1.5 h-1.5 bg-red-500 rounded-full"></span>At-Risk
+                            </span>
+                            {% else %}
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>Safe
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-sm text-right font-semibold {% if r.is_at_risk %}text-red-700{% else %}text-emerald-700{% endif %}">{{ r.confidence_percentage }}%</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{# Chart.js initialization #}
+{{ feature_importance_labels|json_script:"importance-labels" }}
+{{ feature_importance_values|json_script:"importance-values" }}
+
+<script>
+function resultsPage() {
+    return { filter: 'all', search: '' };
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Doughnut chart
+    new Chart(document.getElementById('distributionChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Safe', 'At-Risk'],
+            datasets: [{
+                data: [{{ batch.safe_count }}, {{ batch.at_risk_count }}],
+                backgroundColor: ['#10b981', '#ef4444'],
+                borderWidth: 0,
+                hoverOffset: 8,
+            }],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '65%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { padding: 16, usePointStyle: true, pointStyle: 'circle', font: { size: 13 } },
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(ctx) {
+                            const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                            const pct = ((ctx.parsed / total) * 100).toFixed(1);
+                            return `${ctx.label}: ${ctx.parsed} (${pct}%)`;
+                        },
+                    },
+                },
+            },
+        },
+    });
+
+    // Feature importance horizontal bar
+    const labels = JSON.parse(document.getElementById('importance-labels').textContent);
+    const values = JSON.parse(document.getElementById('importance-values').textContent);
+    new Chart(document.getElementById('importanceChart'), {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: values,
+                backgroundColor: ['#1e3a8a', '#2563eb', '#3b82f6', '#60a5fa', '#93c5fd'],
+                borderRadius: 6,
+            }],
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: (ctx) => ctx.parsed.x.toFixed(1) + '%' } },
+            },
+            scales: {
+                x: { ticks: { callback: (v) => v + '%' }, grid: { color: '#f1f5f9' } },
+                y: { grid: { display: false } },
+            },
+        },
+    });
+});
+</script>
+{% endblock %}

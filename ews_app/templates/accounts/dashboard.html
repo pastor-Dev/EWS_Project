@@ -1,0 +1,84 @@
+{% extends 'dashboard_base.html' %}
+
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}
+    {% now "l, F j, Y" %}
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="max-w-7xl mx-auto space-y-6 animate-fade-in">
+
+    <!-- Welcome card -->
+    <div class="bg-gradient-to-br from-brand-900 to-brand-950 rounded-2xl p-6 lg:p-8 text-white relative overflow-hidden">
+        <div class="absolute -top-20 -right-20 w-72 h-72 bg-accent-500 rounded-full opacity-10 blur-3xl"></div>
+        <div class="relative z-10">
+            <div class="text-sm text-blue-200 mb-1">Good day,</div>
+            <h2 class="text-2xl lg:text-3xl font-bold mb-2">{{ user.get_full_name|default:user.username }} 👋</h2>
+            <p class="text-blue-100 max-w-2xl">
+                You're signed in as <span class="font-semibold text-accent-500">{{ user_role }}</span>.
+                {% if user.is_admin_user %}
+                    Manage advisor accounts and review prediction logs from the sidebar.
+                {% else %}
+                    Upload student CSV data to predict at-risk students and view feature importance insights.
+                {% endif %}
+            </p>
+        </div>
+    </div>
+
+    <!-- Quick stats -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-5 hover:shadow-soft transition-shadow">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 rounded-lg bg-brand-100 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-brand-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                </div>
+            </div>
+            <div class="text-2xl font-bold text-slate-900 mb-1">—</div>
+            <div class="text-xs text-slate-500 uppercase tracking-wider">Total Advisors</div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5 hover:shadow-soft transition-shadow">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                </div>
+            </div>
+            <div class="text-2xl font-bold text-slate-900 mb-1">—</div>
+            <div class="text-xs text-slate-500 uppercase tracking-wider">Predictions Run</div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5 hover:shadow-soft transition-shadow">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-red-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                </div>
+            </div>
+            <div class="text-2xl font-bold text-slate-900 mb-1">—</div>
+            <div class="text-xs text-slate-500 uppercase tracking-wider">At-Risk Students</div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5 hover:shadow-soft transition-shadow">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                </div>
+            </div>
+            <div class="text-2xl font-bold text-slate-900 mb-1">91.5%</div>
+            <div class="text-xs text-slate-500 uppercase tracking-wider">Model Accuracy</div>
+        </div>
+    </div>
+
+    <!-- Empty state for activity -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-8 lg:p-12 text-center">
+        <div class="w-16 h-16 mx-auto mb-4 bg-slate-100 rounded-2xl flex items-center justify-center">
+            <svg class="w-8 h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2a4 4 0 014-4h4m-4-4l4 4m0 0l-4 4m4-4H7"/></svg>
+        </div>
+        <h3 class="text-lg font-semibold text-slate-900 mb-2">No predictions yet</h3>
+        <p class="text-sm text-slate-500 max-w-md mx-auto mb-5">
+            Once we build the CSV upload pipeline, your prediction history will appear here.
+        </p>
+        <span class="inline-block px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-xs font-medium">Coming next</span>
+    </div>
+
+</div>
+{% endblock %}

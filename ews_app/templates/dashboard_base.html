@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="min-h-screen bg-slate-50 flex" x-data="{ sidebarOpen: false }">
+
+    <!-- ============================================ -->
+    <!-- SIDEBAR — navigation rail                    -->
+    <!-- ============================================ -->
+    <aside
+        class="fixed lg:static inset-y-0 left-0 z-30 w-64 bg-brand-950 text-white transform transition-transform duration-300 lg:translate-x-0"
+        :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+    >
+        <div class="flex flex-col h-full">
+
+            <!-- Logo -->
+            <div class="flex items-center gap-3 px-5 py-5 border-b border-white/10">
+                <div class="w-9 h-9 bg-accent-500 rounded-lg flex items-center justify-center font-bold text-brand-950 text-sm">
+                    EW
+                </div>
+                <div>
+                    <div class="font-bold text-sm leading-tight">EWS Dashboard</div>
+                    <div class="text-[10px] text-blue-200/70 uppercase tracking-wider">ADSU · CSC</div>
+                </div>
+            </div>
+
+            <!-- Nav links -->
+            <nav class="flex-1 px-3 py-5 space-y-6 overflow-y-auto">
+
+      <!-- Workspace section -->
+      <div>
+        <div class="px-3 mb-2 text-[10px] font-semibold uppercase tracking-wider text-blue-200/50">
+                    Workspace
+                </div>
+          <div class="space-y-1">
+              {% url 'accounts:dashboard' as dashboard_url %}
+              <a href="{{ dashboard_url }}"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all
+                        {% if request.path == dashboard_url %}bg-accent-500/15 text-white border-l-2 border-accent-500
+                        {% else %}text-blue-100/70 hover:bg-white/5 hover:text-white border-l-2 border-transparent{% endif %}">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                  <span>Dashboard</span>
+              </a>
+
+              {% url 'predictions:upload' as upload_url %}
+              <a href="{{ upload_url }}"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all
+                        {% if request.path == upload_url %}bg-accent-500/15 text-white border-l-2 border-accent-500
+                        {% else %}text-blue-100/70 hover:bg-white/5 hover:text-white border-l-2 border-transparent{% endif %}">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                  <span>New Prediction</span>
+              </a>
+
+              {% url 'predictions:batch_list' as history_url %}
+              <a href="{{ history_url }}"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all
+                        {% if '/predictions/history' in request.path or '/predictions/batch' in request.path %}bg-accent-500/15 text-white border-l-2 border-accent-500
+                        {% else %}text-blue-100/70 hover:bg-white/5 hover:text-white border-l-2 border-transparent{% endif %}">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  <span>History</span>
+              </a>
+          </div>
+        </div>
+
+                <!-- Admin section — only visible to HOD -->
+                {% if user.is_admin_user %}
+                <div>
+                    <div class="px-3 mb-2 text-[10px] font-semibold uppercase tracking-wider text-blue-200/50">
+                        Administration
+                    </div>
+                    <div class="space-y-1">
+                        {% url 'accounts:advisors_list' as advisors_url %}
+                        <a href="{{ advisors_url }}"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all
+                                  {% if '/advisors' in request.path %}bg-accent-500/15 text-white border-l-2 border-accent-500
+                                  {% else %}text-blue-100/70 hover:bg-white/5 hover:text-white border-l-2 border-transparent{% endif %}">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                            <span>Advisors</span>
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+            </nav>
+
+            <!-- User card at bottom -->
+            <div class="p-3 border-t border-white/10">
+                <div class="flex items-center gap-3 px-3 py-2 rounded-lg bg-white/5">
+                    <div class="w-9 h-9 bg-accent-500 rounded-full flex items-center justify-center text-brand-950 font-bold text-sm flex-shrink-0">
+                        {{ user.username|first|upper }}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm font-semibold truncate">{{ user.get_full_name|default:user.username }}</div>
+                        <div class="text-[10px] text-blue-200/60 truncate">{{ user.get_role_display }}</div>
+                    </div>
+                    <form method="post" action="{% url 'accounts:logout' %}" class="inline">
+                        {% csrf_token %}
+                        <button type="submit" title="Sign out" class="p-1.5 text-blue-200/60 hover:text-white hover:bg-white/10 rounded-md transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Mobile backdrop -->
+    <div x-show="sidebarOpen" x-on:click="sidebarOpen = false"
+         class="fixed inset-0 bg-black/50 z-20 lg:hidden"
+         x-transition:enter="transition-opacity duration-300"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         style="display: none;"></div>
+
+
+    <!-- ============================================ -->
+    <!-- MAIN CONTENT AREA                            -->
+    <!-- ============================================ -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+        <!-- Top bar -->
+        <header class="bg-white border-b border-slate-200 px-4 lg:px-8 py-4 flex items-center justify-between sticky top-0 z-10">
+            <div class="flex items-center gap-3">
+                <button x-on:click="sidebarOpen = !sidebarOpen" class="lg:hidden p-2 -ml-2 rounded-md hover:bg-slate-100">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900">{% block page_title %}Dashboard{% endblock %}</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">{% block page_subtitle %}Welcome to the Early Warning System{% endblock %}</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                {% block topbar_actions %}{% endblock %}
+            </div>
+        </header>
+
+        <!-- Page content -->
+        <main class="flex-1 p-4 lg:p-8">
+            {% block dashboard_content %}{% endblock %}
+        </main>
+    </div>
+</div>
+{% endblock %}
